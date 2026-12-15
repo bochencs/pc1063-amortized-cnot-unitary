@@ -1,0 +1,245 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,lmodern}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\tr}{\operatorname{Tr}}
+\title{Exact polynomial amortized CNOT complexity\\ for arbitrary unitaries}
+\author{}\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+An approximate synthesis theorem for programmable one-qubit gates implies an
+exact synthesis theorem in the same model. The convex hull of attainable
+zero-workspace blocks contains half the operator-norm ball. A short label
+register realizes a convex decomposition coherently, and one amplification
+step removes the workspace exactly. Reversible sorting then implements each
+programmable gate on a batch of copies at quadratic cost per copy in the
+address width. This gives an affirmative answer to PC-1063.
+\end{abstract}
+
+\section{Statement and input theorem}
+Let $C$ count CNOTs with unrestricted connectivity, free arbitrary one-qubit
+unitaries and arbitrarily many clean ancillas. Global phase is immaterial.
+\begin{theorem}\label{main}
+For $n\ge 1$ and every $U\in U(2^n)$,
+\[
+ \gamma(U):=\lim_{r\to\infty} C(U^{\otimes r})/r\le O((n+1)^{33}),
+\]
+with an absolute implied constant. A finite batch of size $2^{O((n+1)^{10})}$
+suffices to witness this upper bound. For diagonal $U$ the bound is $O(n^2)$.
+There are unitaries with $\gamma(U)=n-1$.
+\end{theorem}
+
+The large-batch question appears in Kretschmer \cite[Sec.~5]{kre}.
+His Theorem 2 gives $O(4^n)$ gates for $r=2^{o(n/\log n)}$.
+Huggins, Khattar and Wiebe \cite{hkw} study shared memory queries.
+The approximate Clifford+$T$ results of Gosset, Kothari and Wu \cite{gkw}
+and Sun \cite[Thm.~1.3]{sun} concern different resources. We use neither a
+precision limit nor a supplied resource state.
+
+A \emph{slot} on $w$ wires is a gate
+\begin{equation}\label{slot}
+ \sum_{y\in\{0,1\}^c}\ket y\!\langle y|\otimes W_y,\qquad W_y\in U(2),
+\end{equation}
+on $c$ ordered controls and a distinct target, with identity elsewhere.
+A skeleton fixes the wires and ordered slots but not their tables.
+The substantive external synthesis result we use is the following specialization
+of OpenAI \cite[Prop.~6.2, Eqs.~(2.1), (2.2), (6.4)]{usp}, with $d=2^n,t=0$:
+for each $n$ there is a common skeleton with
+\[
+ w=O((n+1)^{10}),\qquad s=O((n+1)^{13})\quad\text{slots},
+\]
+such that for every $V\in U(d)$ some filling $A$ satisfies
+$\norm{AJ-JV}<1/100$, where $J$ appends $w-n$ zeros and the norm is
+operator norm. In particular $\norm{J^*AJ-V}<1/100$.
+This is the pre-compilation result, not an inference from channel distance.
+In Section~\ref{alternate} we also derive the polynomial conclusion using
+only the channel version of the oracle theorem.
+
+\section{From approximate slots to exact slots}
+\begin{lemma}\label{convex}
+Suppose a fixed skeleton has zero-workspace blocks $B=J^*AJ$ within
+operator distance $1/2$ of every unitary in $U(d)$. Then every contraction
+$T$ satisfies
+\[
+ T/2=\sum_{j=1}^k p_j B_j,\qquad k\le 2d^2+1,\quad
+ p_j\ge0,\quad \sum_j p_j=1,
+\]
+for blocks of fillings of that skeleton.
+\end{lemma}
+\begin{proof}
+The set of blocks is compact, being a continuous image of a finite product
+of copies of $U(2)$. Its convex hull is compact by Carath\'eodory's theorem
+in real dimension $2d^2$, which also gives the stated support bound.
+Every real linear functional on complex matrices has the form
+$F_H(X)=\operatorname{Re}\tr(H^*X)$. Write $H=L\Sigma R^*$ by a square
+singular value decomposition. Then $F_H(LR^*)=\tr\Sigma$ and
+$|F_H(X)|\le\norm X\tr\Sigma$ by bounding the diagonal entries of $L^*XR$.
+Choosing a block within $1/2$ of $LR^*$ gives
+\[
+ \max_B F_H(B)\ge \tfrac12\tr\Sigma\ge F_H(T/2).
+\]
+Strict separation from a compact convex set is thus impossible.
+\end{proof}
+
+\begin{lemma}\label{exact}
+Under the hypotheses of Lemma~\ref{convex} with $d=2^n$, an exact clean
+circuit for $U$ uses at most $w+2n+2$ wires and $3(s+4n+4)+2$ slots.
+\end{lemma}
+\begin{proof}
+Use Lemma~\ref{convex} with $T=U$. Take $a=2n+2$ label bits, padding with
+zero weights and arbitrary fillings. Prepare $P\ket0=\sum_j\sqrt{p_j}\ket j$
+in $a$ slots: at each prefix rotate the next zero bit to the square roots of
+the two child masses divided by the square root of the prefix mass. Use
+identity for zero mass. The product telescopes along each positive-weight path.
+Implement $\sum_j\ket j\!\langle j|\otimes A_j$ in $s$ slots by appending
+the label to every control list and concatenating the tables. In particular
+there is no loop over labels in the slot count. Unprepare with $P^*$.
+Call the resulting unitary $W$ and let $E$ append all zero work and label bits.
+Then
+\[
+ B:=E^*WE=\sum_j p_j J^*A_jJ=U/2.
+\]
+The reflection $R=I-2EE^*$ is diagonal and uses one slot (choose any target
+and tabulate the two diagonal entries for each control string). Form
+$Q=-WRW^*RW$, absorbing the sign as a free phase. Expanding both reflections
+and using $W^*W=WW^*=I$ gives
+\[
+ E^*QE=3B-4BB^*B=U.
+\]
+Since $Q$ is unitary, $\norm{(I-EE^*)QE\psi}^2=
+\norm\psi^2-\norm{U\psi}^2=0$. Thus $QE=EU$, including exact cleanup.
+Inverting a slot just adjoints its table. Counting the three calls and two
+reflections proves the claim.
+\end{proof}
+
+This is a nonuniform construction, as is the minimization defining $C$.
+For a finite specification of the table-selection step one can solve the
+equations of Lemma~\ref{convex} with $2d^2+1$ terms, including unitarity of
+each table entry and the probability constraints. In real and imaginary parts
+these are polynomial equalities and inequalities with the entries of $U$ as
+parameters. Real closed field quantifier elimination with sample-point
+selection suffices given exact real arithmetic and comparisons (or algebraic
+input). No efficient classical compiler or finite description of arbitrary
+real input is assumed. Only the resulting one-qubit gates enter the circuit.
+
+\section{Batched diagonal gates without random access}
+\begin{lemma}\label{sort}
+Let $D$ be any diagonal on $m\ge1$ bits and $b=2^m$. Then
+$C(D^{\otimes b})=O(bm^2)$ with clean workspace.
+\end{lemma}
+\begin{proof}
+Write $D_{xx}=e^{i\theta_x}$. For a computational input of $b$ words
+create $b$ request records and one marker for each of the $b$ possible keys.
+Use the input words as request keys or copy them by CNOT into zero registers.
+Sort all $2b$ records by (key, type), markers first at equal key. Use the
+$O(b\log(2b))$-comparator sorting network of Ajtai, Koml\'os and Szemer\'edi
+\cite{aks}. No stability among requests is needed.
+
+Each comparator computes a strict swap bit reversibly, clears the comparison
+scratch before the swap, then swaps the records controlled by that bit.
+Retain the bit for reversal. Comparison costs $O(m)$ Boolean gates by a
+prefix equality and less-than scan. Compute into fresh bits, copy the answer,
+and undo. AND into zero uses Toffoli, XOR uses CNOTs, and a controlled swap
+of two bits uses two CNOTs and a Toffoli. These are exact constant-CNOT
+primitives: for example the phase $(-1)^{xyz}$ follows by applying phases
+of angle $\pi/4$ times the signed parities in
+\[
+ 4xyz=x+y+z-(x\oplus y)-(x\oplus z)-(y\oplus z)+(x\oplus y\oplus z),
+\]
+uncomputing parity scratch; conjugate the last bit by Hadamards for Toffoli.
+
+At each sorted position, starting from position zero, write its hardwired
+index in a fresh $(m+1)$-bit field. Route these fields alone backwards by
+the stored swap bits, leaving the sorted keys and bits untouched. The field
+at original marker wire $x$ now gives its sorted position
+\[
+ h_x=x+\#\{j:x_j<x\}.
+\]
+With the constant sentinel $h_b=2b$, the multiplicity of $x$ is
+$h_{x+1}-h_x-1$. Thus there is no data-dependent phase address. For each
+$x$ apply $\operatorname{diag}(1,e^{\pm i2^\ell\theta_x})$ on bit $\ell$
+of the corresponding position fields, positive for $h_{x+1}$ and negative
+for $h_x$. Constant terms contribute only a fixed phase, which can also be
+restored by a scalar one-qubit gate. This implements the required phase
+$\exp(i\sum_j\theta_{x_j})$. Undo routing, index initialization, sorting
+and record preparation. All steps act coherently by linearity. The constant
+number of network traversals costs $O(bm^2)$ CNOTs in total.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{main}]
+One slot is a product of a constant number of diagonals and fixed local
+basis changes. Indeed, write each $W_y=e^{i\alpha_y}R_z(\beta_y)
+R_y(\eta_y)R_z(\delta_y)$ by Euler angles, where the subscript on the
+middle rotation denotes the Pauli $Y$ axis. A fixed change of basis taking
+$Z$ to $Y$ conjugates the middle diagonal rotation into that rotation.
+The scalar factors can be included in the first diagonal.
+
+Apply Lemma~\ref{exact} to the input theorem, and denote the resulting
+width by $m=w+2n+2$, padding unused wires if necessary. Regard all diagonals
+as acting on the full $m$ bits by repeating table entries. Use the same
+$b=2^m$ throughout, applying Lemma~\ref{sort} separately at each diagonal
+layer and applying local gates independently. The sorting scratch is clean
+between layers; the $m$ wires need not be clean there. The complete circuit
+therefore costs
+\[
+ C(U^{\otimes b})\le O\bigl(b(s+n)m^2\bigr)=O\bigl(b(n+1)^{33}\bigr).
+\]
+For fixed $U$, $c_r=C(U^{\otimes r})$ is finite and subadditive by disjoint
+composition. Thus $\lim c_r/r=\inf_{b\ge1} c_b/b$ by Fekete's lemma; explicitly
+$c_{qb+t}\le q c_b+c_t$ for $0\le t<b$, with $c_0=0$. The diagonal claim
+follows directly from Lemma~\ref{sort}.
+
+For the lower example apply a Hadamard to the first wire and fan it out by
+$n-1$ CNOTs. On zero input this produces an $n$-qubit GHZ state. In the
+undirected interaction graph, including ancillas, a product input remains
+product across components. Thus every copy's $n$ output wires must lie in
+one component, since GHZ does not factor across any nontrivial split.
+There are at most $r$ components meeting the $rn$ data wires, hence at least
+$rn-r$ edges. Independent circuits attain this count.
+\end{proof}
+
+\section{Alternative input: a channel guarantee suffices}\label{alternate}
+For clarity, polynomiality does not require the stronger clean approximation
+estimate. Use only \cite[Thm.~1.1]{usp}: a fixed polynomial-size, polynomial-width
+unitary circuit with polynomial-length Boolean queries approximates any target
+unitary channel in full diamond norm at most $1/2$ after discarding workspace.
+Each query is one slot with entries $I,X$. For a desired $V$, on one extra
+bit and the data put
+\[
+ H_V=\begin{pmatrix}0&V\\V^*&0\end{pmatrix}.
+\]
+This reflection has equal positive and negative multiplicities, so choose
+$S$ with $S^*(Z\otimes I)S=H_V$. Let $A$ be the oracle circuit for $S$,
+$J'$ append its workspace, and $Z_o$ act on the designated first output.
+Then $K=(J')^*A^*Z_oAJ'$ satisfies $\norm{K-H_V}\le1/2$: every unit vector's
+expectation differs by at most the output trace norm error, and the difference
+is Hermitian. Hence the upper right block is within $1/2$ of $V$. This block
+is exactly the zero-workspace compression of $A^*Z_oAX_{\rm in}$ with the
+extra bit initialized to zero and flipped first. The skeleton is independent
+of $V$. Lemmas~\ref{convex}--\ref{sort} now give polynomial amortized cost
+without using any phase convention for a channel or assuming that discarding
+ancillas is allowed in the final circuit.
+
+\begin{thebibliography}{9}
+\bibitem{aks} M. Ajtai, J. Koml\'os and E. Szemer\'edi.
+An $O(n\log n)$ sorting network. STOC, 1983, pp.~1--9.
+\bibitem{gkw} D. Gosset, R. Kothari and K. Wu.
+Quantum State Preparation with Optimal T-Count. arXiv:2411.04790v3.
+\bibitem{hkw} W. J. Huggins, T. Khattar and N. Wiebe.
+Productionizing Quantum Mass Production. arXiv:2506.00132.
+\bibitem{kre} W. Kretschmer. Quantum Mass Production Theorems.
+arXiv:2212.14399v1.
+\bibitem{usp} OpenAI. Polynomial-Time Unitary Synthesis from a Boolean
+Oracle. October 5, 2026. Repository \texttt{openai/math}, revision
+\texttt{fd4aeeb2ee4fc729c18d98444fed42fd0529eeeb}, pp.~16--17, 20.
+\bibitem{sun} F. Sun. Unitary Synthesis with a Unary Tracker.
+arXiv:2611.34740v2.
+\end{thebibliography}
+\end{document}
